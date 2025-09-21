@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>新进中学表白墙</title>
+    <style>
+        * {margin: 0; padding: 0; box-sizing: border-box; font-family: "Microsoft YaHei", sans-serif;}
+        body {background: #f5f7fa; padding: 20px;}
+        .container {max-width: 800px; margin: 0 auto; background: #fff; border-radius: 10px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);}
+        h1 {text-align: center; color: #e63946; margin-bottom: 30px; font-size: 26px;}
+        .tab {display: flex; justify-content: center; margin-bottom: 25px; gap: 8px;}
+        .tab-btn {padding: 10px 20px; border: none; background: #e9ecef; border-radius: 5px; cursor: pointer; font-size: 16px; transition: .2s;}
+        .tab-btn.active {background: #e63946; color: #fff;}
+        .tab-content {display: none;}
+        .tab-content.active {display: block;}
+        .confession-item {border-left: 4px solid #e63946; padding: 15px; margin-bottom: 15px; background: #f8f9fa; border-radius: 0 5px 5px 0; position: relative;}
+        .confession-info {color: #6c757d; font-size: 14px; margin-bottom: 8px;}
+        .form-group {margin-bottom: 20px;}
+        label {display: block; margin-bottom: 8px; font-weight: bold; color: #343a40;}
+        input, textarea, select {width: 100%; padding: 12px; border: 1px solid #ced4da; border-radius: 5px; font-size: 16px;}
+        textarea {resize: vertical; min-height: 120px;}
+        .submit-btn {width: 100%; padding: 12px; background: #e63946; color: #fff; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; transition: .2s;}
+        .submit-btn:hover {background: #c92a36;}
+        .admin-login {max-width: 400px; margin: 50px auto; padding: 30px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);}
+        .hidden {display: none;}
+        .btn-small {padding: 6px 10px; font-size: 14px; margin-right: 6px; border: none; border-radius: 4px; cursor: pointer; color: #fff;}
+        .btn-pass {background: #28a745;}
+        .btn-reject {background: #dc3545;}
+        .btn-top {background: #ffc107; color: #212529;}
+        .btn-del {background: #dc3545;}
+        .pin-icon {position: absolute; right: 10px; top: 10px; font-size: 20px; color: #e63946;}
+        /* ---- 回复样式 ---- */
+        .reply-box {margin-top: 10px; border-top: 1px dashed #dee2e6; padding-top: 8px;}
+        .reply-input {display: flex; gap: 6px; margin-top: 6px;}
+        .reply-input input {flex: 1; padding: 6px; font-size: 14px; border: 1px solid #ced4da; border-radius: 4px;}
+    </style>
+</head>
+<body>
+    <!-- 前台 -->
+    <div class="container" id="front-container">
+        <h1>新进中学表白墙<br>——青春有你，勇敢说爱</h1>
+        <div class="tab">
+            <button class="tab-btn active" onclick="switchTab('show-tab')">表白展示</button>
+            <button class="tab-btn" onclick="switchTab('submit-tab')">我要表白</button>
+            <button class="tab-btn" onclick="showAdminLogin()">管理员入口</button>
+        </div>
+
+        <!-- 展示区 -->
+        <div class="tab-content active" id="show-tab">
+            <div id="show-list"></div>
+        </div>
+
+        <!-- 投稿区 -->
+        <div class="tab-content" id="submit-tab">
+            <form id="confession-form" onsubmit="submitConfession(event)">
+                <div class="form-group">
+                    <label>表白身份</label>
+                    <select id="identity" required>
+                        <option value="anonymous">匿名</option>
+                        <option value="realname">实名</option>
+                    </select>
+                </div>
+                <div class="form-group hidden" id="realname-group">
+                    <label>你的班级+姓名</label>
+                    <input type="text" id="realname" placeholder="如：高一（1）班张晓晓">
+                </div>
+                <div class="form-group">
+                    <label>表白对象（班级+姓名）</label>
+                    <input type="text" id="target" placeholder="如：高二（3）班李明" required>
+                </div>
+                <div class="form-group">
+                    <label>表白内容（4-200字）</label>
+                    <textarea id="content" minlength="4" maxlength="200" required placeholder="说出你的心意吧～"></textarea>
+                </div>
+                <button type="submit" class="submit-btn">提交投稿（等待审核）</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 管理员登录 -->
+    <div class="admin-login hidden" id="admin-login">
+        <h1>管理员登录</h1>
+        <form onsubmit="loginAdmin(event)">
+            <div class="form-group">
+                <label>账号</label>
+                <input type="text" id="admin-account" required>
+            </div>
+            <div class="form-group">
+                <label>密码</label>
+                <input type="password" id="admin-pwd" required>
+            </div>
+            <button type="submit" class="submit-btn">登录</button>
+            <button type="button" class="submit-btn" style="background: #6c757d; margin-top: 10px;" onclick="showFront()">返回前台</button>
+        </form>
+    </div>
+
+    <!-- 后台 -->
+    <div class="container hidden" id="admin-container">
+        <h1>管理员后台</h1>
+        <div class="tab">
+            <button class="tab-btn active" onclick="switchAdminTab('review-tab')">投稿审核</button>
+            <button class="tab-btn" onclick="switchAdminTab('manage-tab')">内容管理</button>
+            <button class="tab-btn" onclick="logoutAdmin()">退出后台</button>
+        </div>
+        <div class="tab-content active" id="review-tab">
+            <div id="review-list"></div>
+        </div>
+        <div class="tab-content" id="manage-tab">
+            <div id="manage-list"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ===== 数据层 ===== */
+        const STORAGE = {
+            pending: 'bbq_pending',
+            passed: 'bbq_passed',
+            admin: 'bbq_admin',
+            reply: 'bbq_reply'
+        };
+        let pending = JSON.parse(localStorage.getItem(STORAGE.pending) || '[]');
+        let passed  = JSON.parse(localStorage.getItem(STORAGE.passed)  || '[]');
+        let replyDB = JSON.parse(localStorage.getItem(STORAGE.reply)  || '{}');
+
+        function savePending() { localStorage.setItem(STORAGE.pending, JSON.stringify(pending)); }
+        function savePassed()  { localStorage.setItem(STORAGE.passed,  JSON.stringify(passed));  }
+        function saveReply()   { localStorage.setItem(STORAGE.reply,   JSON.stringify(replyDB)); }
+
+        /* ===== 通用工具 ===== */
+        const qs = (s) => document.querySelector(s);
+        const qsa = (s) => document.querySelectorAll(s);
+
+        /* ===== 前台 ===== */
+        function switchTab(tabId) {
+            qsa('.tab-content').forEach(el => el.classList.remove('active'));
+            qsa('.tab-btn').forEach(el => el.classList.remove('active'));
+            qs(`#${tabId}`).classList.add('active');
+            qs(`.tab-btn[onclick="switchTab('${tabId}')"]`).classList.add('active');
+        }
+
+        // 实名切换
+        qs('#identity').addEventListener('change', e => {
+            const group = qs('#realname-group');
+            const input = qs('#realname');
+            if (e.target.value === 'realname') {
+                group.classList.remove('hidden');
+                input.setAttribute('required', '');
+            } else {
+                group.classList.add('hidden');
+                input.removeAttribute('required');
+            }
+        });
+
+        // 提交表白
+        function submitConfession(e) {
+            e.preventDefault();
+            const identity = qs('#identity').value;
+            const realname = qs('#realname').value.trim();
+            const target = qs('#target').value.trim();
+            const content = qs('#content').value.trim();
+            if (content.length < 4 || content.length > 200) return alert('字数需在 4-200 之间');
+            const item = {
+                id: Date.now(),
+                identity,
+                realname: identity === 'realname' ? realname : '',
+                target,
+                content,
+                ts: new Date().toLocaleString('zh-CN')
+            };
+            pending.unshift(item);
+            savePending();
+            alert('投稿成功，等待审核～');
+            e.target.reset();
+            switchTab('show-tab');
+            renderShow();
+        }
+
+        // 渲染展示区（置顶在前）
+        function renderShow() {
+            const box = qs('#show-list');
+            const list = [...passed].sort((a, b) => (b.pinned || 0) - (a.pinned || 0));
+            box.innerHTML = list.map(item => {
+                const rid = item.id;
+                const replies = (replyDB[rid] || []).map(r =>
+                    `<div style="margin:4px 0;font-size:14px;color:#495057">
+                        <b>${r.from}：</b>${r.txt} <span style="color:#999;font-size:12px">(${r.ts})</span>
+                    </div>`).join('');
+
+                return `
+                <div class="confession-item" id="c-${rid}">
+                    ${item.pinned ? '<span class="pin-icon">📌</span>' : ''}
+                    <div class="confession-info">
+                        【${item.identity === 'realname' ? '实名-' + item.realname : '匿名'}】To ${item.target} · ${item.ts}
+                    </div>
+                    <div>${item.content}</div>
+
+                    <!-- 回复区域 -->
+                    <div class="reply-box">
+                        <div id="replies-${rid}">${replies}</div>
+                        <div class="reply-input">
+                            <input id="replyInput-${rid}" maxlength="120" placeholder="写回复（120字内）">
+                            <button class="btn-small btn-pass" onclick="sendReply(${rid})">发送</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // 发送回复
+        function sendReply(confessId) {
+            const input = qs(`#replyInput-${confessId}`);
+            const txt = input.value.trim();
+            if (!txt) return alert('回复内容不能为空');
+            const from = prompt('请输入你的昵称（可选）：') || '匿名';
+            if (!replyDB[confessId]) replyDB[confessId] = [];
+            replyDB[confessId].push({ from, txt, ts: new Date().toLocaleString('zh-CN') });
+            saveReply();
+            renderShow();
+        }
+
+        /* ===== 管理员 ===== */
+        function showAdminLogin() {
+            qs('#front-container').classList.add('hidden');
+            qs('#admin-login').classList.remove('hidden');
+        }
+        function showFront() {
+            qs('#admin-login').classList.add('hidden');
+            qs('#admin-container').classList.add('hidden');
+            qs('#front-container').classList.remove('hidden');
+        }
+        function logoutAdmin() {
+            localStorage.removeItem(STORAGE.admin);
+            showFront();
+        }
+
+        // 登录
+        function loginAdmin(e) {
+            e.preventDefault();
+            const account = qs('#admin-account').value.trim();
+            const pwd = qs('#admin-pwd').value.trim();
+            if (account === 'admin' && pwd === 'xjzxbbq123') {
+                localStorage.setItem(STORAGE.admin, '1');
+                qs('#admin-login').classList.add('hidden');
+                qs('#admin-container').classList.remove('hidden');
+                renderReview();
+                renderManage();
+            } else {
+                alert('账号或密码错误');
+            }
+        }
+
+        // 后台 tab
+        function switchAdminTab(tabId) {
+            qsa('#admin-container .tab-content').forEach(el => el.classList.remove('active'));
+            qsa('#admin-container .tab-btn').forEach(el => el.classList.remove('active'));
+            qs(`#${tabId}`).classList.add('active');
+            qs(`#admin-container .tab-btn[onclick="switchAdminTab('${tabId}')"]`).classList.add('active');
+        }
+
+        // 渲染审核列表
+        function renderReview() {
+            const box = qs('#review-list');
+            if (!pending.length) return box.innerHTML = '<p style="color:#6c757d;text-align:center">暂无待审核投稿</p>';
+            box.innerHTML = pending.map(item => `
+                <div class="confession-item" data-id="${item.id}">
+                    <div class="confession-info">【${item.identity === 'realname' ? '实名-' + item.realname : '匿名'}】To ${item.target} · ${item.ts}</div>
+                    <div>${item.content}</div>
+                    <button class="btn-small btn-pass" onclick="pass(${item.id})">通过</button>
+                    <button class="btn-small btn-reject" onclick="reject(${item.id})">驳回</button>
+                </div>
+            `).join('');
+        }
+
+        // 渲染内容管理
+        function renderManage() {
+            const box = qs('#manage-list');
+            const list = [...passed].sort((a, b) => (b.pinned || 0) - (a.pinned || 0));
+            if (!list.length) return box.innerHTML = '<p style="color:#6c757d;text-align:center">暂无已发布内容</p>';
+            box.innerHTML = list.map(item => `
+                <div class="confession-item" data-id="${item.id}">
+                    ${item.pinned ? '<span class="pin-icon">📌</span>' : ''}
+                    <div class="confession-info">【${item.identity === 'realname' ? '实名-' + item.realname : '匿名'}】To ${item.target} · ${item.ts}</div>
+                    <div>${item.content}</div>
+                    <button class="btn-small btn-top" onclick="topToggle(${item.id})">${item.pinned ? '取消置顶' : '置顶'}</button>
+                    <button class="btn-small btn-del" onclick="delPassed(${item.id})">删除</button>
+                </div>
+            `).join('');
+        }
+
+        // 审核操作
+        function pass(id) {
+            const idx = pending.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            const [item] = pending.splice(idx, 1);
+            passed.unshift(item);
+            savePending(); savePassed();
+            renderReview(); renderManage(); renderShow();
+        }
+        function reject(id) {
+            const reason = prompt('请输入驳回理由（可选）：') || '无';
+            const idx = pending.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            pending.splice(idx, 1);
+            savePending();
+            renderReview();
+            alert(`已驳回，理由：${reason}`);
+        }
+
+        // 置顶 / 删除
+        function topToggle(id) {
+            const item = passed.find(i => i.id === id);
+            if (item) {
+                item.pinned = !item.pinned;
+                savePassed();
+                renderManage(); renderShow();
+            }
+        }
+        function delPassed(id) {
+            if (!confirm('确定删除？')) return;
+            const idx = passed.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            passed.splice(idx, 1);
+            savePassed();
+            renderManage(); renderShow();
+        }
+
+        // 初始化
+        (function () {
+            renderShow();
+            if (localStorage.getItem(STORAGE.admin)) {
+                qs('#front-container').classList.add('hidden');
+                qs('#admin-container').classList.remove('hidden');
+                renderReview(); renderManage();
+            }
+        })();
+    </script>
+</body>
+  </html>
